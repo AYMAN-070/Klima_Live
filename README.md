@@ -1,4 +1,4 @@
-# Klima Live — Cockpit de pédagogie adaptative en temps réel
+# Klima Live - Cockpit de pédagogie adaptative en temps réel
 
 **Klima Live** est une plateforme web temps réel conçue pour les cours de **Klima School** (démo préconfigurée sur le support *Finance Durable – Article 29 LEC*). Elle permet au professeur de piloter la compréhension de sa classe en direct, d'identifier les points de blocage sans interrompre le cours et de générer automatiquement des micro-quiz à partir de n'importe quel support PDF grâce à **Google Gemini**.
 
