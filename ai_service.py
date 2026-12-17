@@ -11,11 +11,13 @@ load_dotenv()
 
 
 def get_gemini_keys() -> List[str]:
+    """Récupère la liste des clés API Gemini depuis le fichier .env."""
     raw = os.getenv("GEMINI_KEYS", "")
     return [k.strip() for k in raw.split(",") if k.strip()]
 
 
 def extract_pdf_text(pdf_path: Path, max_chars: int = 12000) -> str:
+    """Extrait le texte d'un PDF (limité pour rester rapide et gratuit)."""
     reader = PdfReader(str(pdf_path))
     chunks = []
     for page in reader.pages:
@@ -28,6 +30,7 @@ def extract_pdf_text(pdf_path: Path, max_chars: int = 12000) -> str:
 
 
 def generate_quiz_from_pdf(pdf_path: Path, num_questions: int = 4) -> List[dict]:
+    """Génère un quiz JSON à partir du PDF avec fallback multi-modèles et multi-clés."""
     keys = get_gemini_keys()
     if not keys:
         raise ValueError("Aucune clé GEMINI_KEYS trouvée dans le fichier .env")
@@ -53,24 +56,34 @@ TEXTE DU COURS :
 {text}
 """
 
-    last_error = None
-    for idx, api_key in enumerate(keys):
-        try:
-            client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt,
-            )
-            raw = (response.text or "").strip()
-            if raw.startswith("```"):
-                raw = raw.split("```")[1]
-                if raw.startswith("json"):
-                    raw = raw[4:]
-            questions = json.loads(raw.strip())
-            if isinstance(questions, list) and len(questions) > 0:
-                return questions
-        except Exception as e:
-            print(f"[Gemini] Clé #{idx + 1} indisponible ({e}), passage à la suivante...")
-            last_error = e
+    models = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.0-flash",
+    ]
 
-    raise RuntimeError(f"Toutes les clés Gemini ont échoué. Dernière erreur : {last_error}")
+    last_error = None
+    for model_name in models:
+        for idx, api_key in enumerate(keys):
+            try:
+                client = genai.Client(api_key=api_key)
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                )
+                raw = (response.text or "").strip()
+                if raw.startswith("```"):
+                    raw = raw.split("```")[1]
+                    if raw.startswith("json"):
+                        raw = raw[4:]
+                questions = json.loads(raw.strip())
+                if isinstance(questions, list) and len(questions) > 0:
+                    print(f"[Gemini] OK avec {model_name} (clé #{idx + 1})")
+                    return questions
+            except Exception as e:
+                print(f"[Gemini] Échec {model_name} / clé #{idx + 1} ({e})")
+                last_error = e
+
+    raise RuntimeError(
+        f"Toutes les clés et modèles Gemini ont échoué. Dernière erreur : {last_error}"
+    )

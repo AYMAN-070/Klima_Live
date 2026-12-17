@@ -5,3 +5,7 @@ __pycache__/
 !uploads/.gitkeep
 klima_live.db
 .env
+__pycache__/
+*.pyc
+.env
+*.db

@@ -252,7 +252,9 @@
     function markAnswered(id) { send({ action: 'mark_answered', question_id: id }); }
 
     function openQrModal() {
-      const url = `${location.origin}/etudiant`; document.getElementById('qrUrl').textContent = url; document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+      const url = `${location.origin}/etudiant`;
+      document.getElementById('qrUrl').textContent = url;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
       document.getElementById('qrModal').classList.remove('hidden');
     }
     function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
@@ -332,13 +334,30 @@
         viewer.classList.remove('hidden');
         empty.classList.add('hidden');
         if (loadedPdfUrl !== s.pdf_url || loadedPdfPage !== s.current_page) {
-          viewer.src = `${s.pdf_url}?p=${s.current_page}#page=${s.current_page}`; loadedPdfUrl = s.pdf_url; loadedPdfPage = s.current_page; } }  const total = s.total_students \vert{}\vert{} 0; document.getElementById('totalStudents').textContent = `${total} étudiant(s)`;
+          viewer.src = `${s.pdf_url}?p=${s.current_page}#page=${s.current_page}`;
+          loadedPdfUrl = s.pdf_url;
+          loadedPdfPage = s.current_page;
+        }
+      }
+
+      const total = s.total_students || 0;
+      document.getElementById('totalStudents').textContent = `${total} étudiant(s)`;
       document.getElementById('cntOk').textContent = s.counts.ok;
       document.getElementById('cntFlou').textContent = s.counts.flou;
       document.getElementById('cntBloque').textContent = s.counts.bloque;
 
-      document.getElementById('barOk').style.width = `${total ? (s.counts.ok / total) * 100 : 100}\%`; document.getElementById('barFlou').style.width = `${total ? (s.counts.flou / total) * 100 : 0}%`;
-      document.getElementById('barBloque').style.width = `${total ? (s.counts.bloque / total) * 100 : 0}\%`;  const banner = document.getElementById('alertBanner'); if (s.recommendation) { banner.classList.remove('hidden'); const isCrit = s.recommendation.level === 'critical'; banner.className = isCrit ? 'px-4 py-2.5 border-b border-rose-500/40 bg-rose-500/15 text-rose-200 text-sm flex items-center justify-between' : 'px-4 py-2.5 border-b border-amber-500/40 bg-amber-500/15 text-amber-200 text-sm flex items-center justify-between'; document.getElementById('alertTitle').textContent = `⚠️ ${s.recommendation.title} :`;
+      document.getElementById('barOk').style.width = `${total ? (s.counts.ok / total) * 100 : 100}%`;
+      document.getElementById('barFlou').style.width = `${total ? (s.counts.flou / total) * 100 : 0}%`;
+      document.getElementById('barBloque').style.width = `${total ? (s.counts.bloque / total) * 100 : 0}%`;
+
+      const banner = document.getElementById('alertBanner');
+      if (s.recommendation) {
+        banner.classList.remove('hidden');
+        const isCrit = s.recommendation.level === 'critical';
+        banner.className = isCrit
+          ? 'px-4 py-2.5 border-b border-rose-500/40 bg-rose-500/15 text-rose-200 text-sm flex items-center justify-between'
+          : 'px-4 py-2.5 border-b border-amber-500/40 bg-amber-500/15 text-amber-200 text-sm flex items-center justify-between';
+        document.getElementById('alertTitle').textContent = `⚠️ ${s.recommendation.title} :`;
         document.getElementById('alertMsg').textContent = s.recommendation.message;
       } else {
         banner.classList.add('hidden');
@@ -353,7 +372,7 @@
           return `
             <button onclick="goToPage(${h.page})" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 transition">
               <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-200 truncate pr-2">Slide ${h.page} ·${h.topic}</span>
+                <span class="text-slate-200 truncate pr-2">Slide ${h.page} · ${h.topic}</span>
                 <span class="font-bold shrink-0">${h.confusion_rate}%</span>
               </div>
               <div class="w-full h-1.5 rounded bg-slate-800 overflow-hidden">
@@ -365,4 +384,62 @@
       }
 
       document.getElementById('quizBank').innerHTML = s.quiz_bank.map((q, idx) => `
-        <button onclick
+        <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
+          <span class="truncate">Q${idx + 1}. ${q.question}</span>
+          <span class="shrink-0 text-emerald-300 font-semibold">Lancer</span>
+        </button>
+      `).join('');
+
+      const liveEl = document.getElementById('quizLive');
+      const closeBtn = document.getElementById('closeQuizBtn');
+      if (s.active_quiz) {
+        liveEl.classList.remove('hidden');
+        closeBtn.classList.remove('hidden');
+        document.getElementById('quizQuestion').textContent = s.active_quiz.question;
+        const qt = s.quiz_total_answers || 0;
+        document.getElementById('quizTotal').textContent = `${qt} réponse(s)`;
+        document.getElementById('quizBars').innerHTML = s.active_quiz.options.map((opt, i) => {
+          const count = s.quiz_results[i] || 0;
+          const pct = qt ? Math.round((count / qt) * 100) : 0;
+          const isCorrect = i === s.active_quiz.correct;
+          return `
+            <div class="text-xs">
+              <div class="flex justify-between mb-1">
+                <span class="${isCorrect ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${opt}</span>
+                <span class="font-bold ml-2">${pct}% (${count})</span>
+              </div>
+              <div class="w-full h-2 rounded bg-slate-800 overflow-hidden">
+                <div class="${isCorrect ? 'bg-emerald-400' : 'bg-sky-500'} h-full transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        liveEl.classList.add('hidden');
+        closeBtn.classList.add('hidden');
+      }
+
+      document.getElementById('qCount').textContent = s.questions.length;
+      const qList = document.getElementById('questionsList');
+      if (!s.questions.length) {
+        qList.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Aucune question pour le moment.</div>`;
+      } else {
+        qList.innerHTML = s.questions.map(q => `
+          <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-[#020624]/40 border-slate-800/60 opacity-60' : 'bg-[#020624] border-slate-800'} text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-slate-200 leading-snug">${q.text}</p>
+              <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold">▲ ${q.upvotes}</span>
+            </div>
+            <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
+              <span>Slide ${q.page} · ${q.time}</span>
+              <button onclick="markAnswered('${q.id}')" class="text-slate-300 hover:text-emerald-300">
+                ${q.answered ? 'Réouvrir' : '✓ Marquer traitée'}
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  </script>
+</body>
+</html>
