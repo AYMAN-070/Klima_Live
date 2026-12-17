@@ -18,6 +18,9 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <button onclick="openDriveModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
+        ☁️ Google Drive
+      </button>
       <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
         📄 Importer PDF
         <input type="file" id="pdfUpload" accept="application/pdf" class="hidden" />
@@ -47,7 +50,7 @@
 
   <!-- Contenu principal -->
   <div class="flex-1 flex overflow-hidden">
-    <!-- Colonne gauche : PDF + Contrôles de navigation -->
+    <!-- Colonne gauche : PDF + Contrôles -->
     <section class="flex-1 flex flex-col border-r border-slate-800 bg-slate-900/40 min-w-0">
       <div class="h-12 px-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/70">
         <div class="flex items-center gap-2">
@@ -69,14 +72,14 @@
         <div id="pdfEmpty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 text-slate-400">
           <div class="text-4xl mb-3">📄</div>
           <p class="font-medium text-slate-200 mb-1">Aucun PDF chargé pour le moment</p>
-          <p class="text-xs max-w-sm">Placez votre PDF dans <code class="bg-slate-800 px-1.5 py-0.5 rounded">uploads/</code> ou cliquez sur « Importer PDF » en haut.</p>
+          <p class="text-xs max-w-sm">Placez votre PDF dans <code class="bg-slate-800 px-1.5 py-0.5 rounded">uploads/</code> ou cliquez sur « Importer PDF ».</p>
         </div>
       </div>
     </section>
 
-    <!-- Colonne droite : Dashboard temps réel -->
+    <!-- Colonne droite : Dashboard -->
     <aside class="w-96 shrink-0 flex flex-col overflow-y-auto p-4 gap-4 bg-slate-950">
-      <!-- Thermomètre de compréhension -->
+      <!-- Thermomètre -->
       <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-bold">Compréhension en direct</h2>
@@ -109,7 +112,7 @@
         </button>
       </div>
 
-      <!-- Heatmap de difficulté par slide -->
+      <!-- Heatmap par slide -->
       <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-sm font-bold">Points chauds par slide</h2>
@@ -147,17 +150,38 @@
     </aside>
   </div>
 
-  <!-- Modale Synthèse de fin de cours -->
+  <!-- Modale Synthèse de fin de cours (+ Télécharger .md) -->
   <div id="summaryModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 flex flex-col gap-3">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm">Synthèse de séance (prête à copier)</h3>
+        <h3 class="font-bold text-sm">Synthèse de séance (Markdown)</h3>
         <button onclick="closeSummary()" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
       <textarea id="summaryText" readonly class="w-full h-56 bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 font-mono focus:outline-none"></textarea>
       <div class="flex justify-end gap-2">
+        <button onclick="downloadSummary()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold">Télécharger .md</button>
         <button onclick="copySummary()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">Copier</button>
         <button onclick="closeSummary()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Google Drive (Intégration prévue) -->
+  <div id="driveModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm">☁️ Importer depuis Google Drive</h3>
+        <button onclick="closeDriveModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Connecteur prêt à être branché sur l'API Google Drive de Klima School (OAuth2). Pour ce prototype local, utilisez l'upload PDF ou sélectionnez le support préconfiguré :
+      </p>
+      <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+        <span class="truncate pr-2">📄 Finance Durable – Article 29 LEC.pdf</span>
+        <span class="text-emerald-400 font-semibold shrink-0">Actif</span>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeDriveModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Fermer</button>
       </div>
     </div>
   </div>
@@ -184,20 +208,16 @@
     };
 
     function send(payload) {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify(payload));
-      }
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
     }
 
     function changePage(delta) {
       if (!currentState) return;
-      const next = Math.max(1, currentState.current_page + delta);
-      send({ action: 'set_page', page: next });
+      send({ action: 'set_page', page: Math.max(1, currentState.current_page + delta) });
     }
 
     function goToPage(val) {
-      const p = Math.max(1, parseInt(val || '1', 10));
-      send({ action: 'set_page', page: p });
+      send({ action: 'set_page', page: Math.max(1, parseInt(val || '1', 10)) });
     }
 
     function toggleSync() { send({ action: 'toggle_sync' }); }
@@ -207,6 +227,9 @@
     function launchQuiz(id) { send({ action: 'launch_quiz', quiz_id: id }); }
     function closeQuiz() { send({ action: 'close_quiz' }); }
     function markAnswered(id) { send({ action: 'mark_answered', question_id: id }); }
+
+    function openDriveModal() { document.getElementById('driveModal').classList.remove('hidden'); }
+    function closeDriveModal() { document.getElementById('driveModal').classList.add('hidden'); }
 
     async function openSummary() {
       const res = await fetch('/api/summary');
@@ -223,6 +246,17 @@
       const ta = document.getElementById('summaryText');
       ta.select();
       navigator.clipboard.writeText(ta.value);
+    }
+
+    function downloadSummary() {
+      const content = document.getElementById('summaryText').value;
+      const blob = new Blob([content], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'synthese-klima-live.md';
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     document.getElementById('pdfUpload').addEventListener('change', async (e) => {
@@ -244,7 +278,6 @@
         ? 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
         : 'px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700';
 
-      // PDF Viewer
       const viewer = document.getElementById('pdfViewer');
       const empty = document.getElementById('pdfEmpty');
       if (s.pdf_url) {
@@ -257,21 +290,16 @@
         }
       }
 
-      // Counts & Bars
       const total = s.total_students || 0;
       document.getElementById('totalStudents').textContent = `${total} étudiant(s)`;
       document.getElementById('cntOk').textContent = s.counts.ok;
       document.getElementById('cntFlou').textContent = s.counts.flou;
       document.getElementById('cntBloque').textContent = s.counts.bloque;
 
-      const pOk = total ? (s.counts.ok / total) * 100 : 100;
-      const pFlou = total ? (s.counts.flou / total) * 100 : 0;
-      const pBloque = total ? (s.counts.bloque / total) * 100 : 0;
-      document.getElementById('barOk').style.width = `${pOk}%`;
-      document.getElementById('barFlou').style.width = `${pFlou}%`;
-      document.getElementById('barBloque').style.width = `${pBloque}%`;
+      document.getElementById('barOk').style.width = `${total ? (s.counts.ok / total) * 100 : 100}%`;
+      document.getElementById('barFlou').style.width = `${total ? (s.counts.flou / total) * 100 : 0}%`;
+      document.getElementById('barBloque').style.width = `${total ? (s.counts.bloque / total) * 100 : 0}%`;
 
-      // Alert banner
       const banner = document.getElementById('alertBanner');
       if (s.recommendation) {
         banner.classList.remove('hidden');
@@ -285,7 +313,6 @@
         banner.classList.add('hidden');
       }
 
-      // Heatmap par slide
       const heatEl = document.getElementById('heatmapList');
       if (!s.heatmap || !s.heatmap.length) {
         heatEl.innerHTML = `<div class="text-xs text-slate-500">Aucune donnée par slide pour le moment.</div>`;
@@ -306,16 +333,13 @@
         }).join('');
       }
 
-      // Quiz Bank
-      const bankEl = document.getElementById('quizBank');
-      bankEl.innerHTML = s.quiz_bank.map((q, idx) => `
+      document.getElementById('quizBank').innerHTML = s.quiz_bank.map((q, idx) => `
         <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
           <span class="truncate">Q${idx + 1}. ${q.question}</span>
           <span class="shrink-0 text-emerald-400 font-semibold">Lancer</span>
         </button>
       `).join('');
 
-      // Active Quiz Live
       const liveEl = document.getElementById('quizLive');
       const closeBtn = document.getElementById('closeQuizBtn');
       if (s.active_quiz) {
@@ -345,7 +369,6 @@
         closeBtn.classList.add('hidden');
       }
 
-      // Questions
       document.getElementById('qCount').textContent = s.questions.length;
       const qList = document.getElementById('questionsList');
       if (!s.questions.length) {
