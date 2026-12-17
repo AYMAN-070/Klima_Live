@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klima Live – Étudiant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
+  <!-- Barre supérieure -->
+  <header class="h-14 border-b border-slate-800 px-4 flex items-center justify-between bg-slate-900 shrink-0">
+    <div class="flex items-center gap-3">
+      <a href="/" class="w-8 h-8 rounded-lg bg-sky-500 flex items-center justify-center font-bold text-slate-950">K</a>
+      <div>
+        <div class="text-sm font-bold leading-none">Klima Live · Étudiant</div>
+        <div id="pageInfo" class="text-xs text-slate-400 mt-0.5">Synchronisé avec le professeur</div>
+      </div>
+    </div>
+    <span id="connStatus" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+      ● Connecté
+    </span>
+  </header>
+
+  <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+    <!-- PDF synchronisé -->
+    <section class="flex-1 relative bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800">
+      <iframe id="pdfViewer" class="w-full h-full border-0 hidden"></iframe>
+      <div id="pdfEmpty" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+        <div class="text-3xl mb-2">📚</div>
+        <p class="text-sm">En attente du support de cours du professeur...</p>
+      </div>
+    </section>
+
+    <!-- Panneau d'interaction discret -->
+    <aside class="w-full md:w-96 shrink-0 flex flex-col p-4 gap-4 overflow-y-auto bg-slate-950">
+      <!-- Feedback 1 clic -->
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+        <h2 class="text-sm font-bold mb-1">Comment suivez-vous ce point ?</h2>
+        <p class="text-xs text-slate-400 mb-3">100% anonyme · visible en direct par le prof</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="sendFeedback('ok')" id="btnOk" class="py-3 px-2 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 bg-emerald-500/15 border-emerald-500 text-emerald-300">
+            <span class="text-lg">✅</span> Compris
+          </button>
+          <button onclick="sendFeedback('flou')" id="btnFlou" class="py-3 px-2 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 bg-slate-950 border-slate-700 text-slate-300 hover:border-amber-400">
+            <span class="text-lg">🤔</span> Trop vite
+          </button>
+          <button onclick="sendFeedback('bloque')" id="btnBloque" class="py-3 px-2 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 bg-slate-950 border-slate-700 text-slate-300 hover:border-rose-500">
+            <span class="text-lg">🆘</span> Bloqué
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Flash actif -->
+      <div id="quizCard" class="hidden p-4 rounded-xl bg-indigo-950/50 border border-indigo-500/50">
+        <span class="inline-block px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase mb-2">Quiz en direct</span>
+        <p id="quizQ" class="text-sm font-semibold mb-3"></p>
+        <div id="quizOpts" class="flex flex-col gap-2"></div>
+        <div id="quizDone" class="hidden text-xs text-emerald-400 font-medium mt-2">✓ Réponse envoyée !</div>
+      </div>
+
+      <!-- Poser une question anonyme -->
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex-1 flex flex-col min-h-[220px]">
+        <h2 class="text-sm font-bold mb-2">Questions anonymes</h2>
+        <form onsubmit="askQuestion(event)" class="flex gap-2 mb-3">
+          <input id="qInput" type="text" placeholder="Posez une question sans hésiter..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold transition">Envoyer</button>
+        </form>
+        <div id="questionsList" class="flex flex-col gap-2 overflow-y-auto flex-1"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const sid = localStorage.getItem('klima_sid') || ('stu_' + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem('klima_sid', sid);
+
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/ws/student/${sid}`);
+    let loadedPdfUrl = null;
+    let loadedPdfPage = null;
+    let myFeedback = 'ok';
+    let answeredQuizId = null;
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'state') render(msg.data);
+    };
+
+    function send(payload) {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+    }
+
+    function sendFeedback(status) {
+      myFeedback = status;
+      updateFeedbackButtons();
+      send({ action: 'feedback', status });
+    }
+
+    function updateFeedbackButtons() {
+      const styles = {
+        ok: ['btnOk', 'bg-emerald-500/20 border-emerald-500 text-emerald-300'],
+        flou: ['btnFlou', 'bg-amber-500/20 border-amber-400 text-amber-300'],
+        bloque: ['btnBloque', 'bg-rose-500/20 border-rose-500 text-rose-300'],
+      };
+      ['ok', 'flou', 'bloque'].forEach(k => {
+        const el = document.getElementById(styles[k][0]);
+        el.className = 'py-3 px-2 rounded-xl border text-xs font-semibold transition flex flex-col items-center gap-1 ' +
+          (myFeedback === k ? styles[k][1] : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500');
+      });
+    }
+
+    function askQuestion(e) {
+      e.preventDefault();
+      const input = document.getElementById('qInput');
+      const text = input.value.trim();
+      if (!text) return;
+      send({ action: 'ask', text });
+      input.value = '';
+    }
+
+    function upvote(id) { send({ action: 'upvote', question_id: id }); }
+
+    function answerQuiz(quizId, idx) {
+      answeredQuizId = quizId;
+      send({ action: 'answer_quiz', option: idx });
+      document.getElementById('quizDone').classList.remove('hidden');
+    }
+
+    function render(s) {
+      document.getElementById('pageInfo').textContent = `${s.pdf_name} · Slide ${s.current_page}`;
+
+      const viewer = document.getElementById('pdfViewer');
+      const empty = document.getElementById('pdfEmpty');
+      if (s.pdf_url) {
+        viewer.classList.remove('hidden');
+        empty.classList.add('hidden');
+        const targetPage = s.sync_enabled ? s.current_page : (loadedPdfPage || s.current_page);
+        if (loadedPdfUrl !== s.pdf_url || loadedPdfPage !== targetPage) {
+          viewer.src = `${s.pdf_url}#page=${targetPage}`;
+          loadedPdfUrl = s.pdf_url;
+          loadedPdfPage = targetPage;
+        }
+      }
+
+      // Quiz
+      const qCard = document.getElementById('quizCard');
+      if (s.active_quiz) {
+        qCard.classList.remove('hidden');
+        document.getElementById('quizQ').textContent = s.active_quiz.question;
+        const doneEl = document.getElementById('quizDone');
+        if (answeredQuizId === s.active_quiz.id) {
+          doneEl.classList.remove('hidden');
+        } else {
+          doneEl.classList.add('hidden');
+        }
+        document.getElementById('quizOpts').innerHTML = s.active_quiz.options.map((opt, i) => `
+          <button onclick="answerQuiz('${s.active_quiz.id}', ${i})" class="text-left p-2.5 rounded-lg bg-slate-900 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-400 text-xs transition">
+            ${opt}
+          </button>
+        `).join('');
+      } else {
+        qCard.classList.add('hidden');
+        answeredQuizId = null;
+      }
+
+      // Questions
+      const list = document.getElementById('questionsList');
+      if (!s.questions.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Aucune question posée.</div>`;
+      } else {
+        list.innerHTML = s.questions.filter(q => !q.answered).map(q => `
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-start justify-between gap-2">
+            <div>
+              <p class="text-slate-200 leading-snug">${q.text}</p>
+              <span class="text-[10px] text-slate-500">Slide ${q.page}</span>
+            </div>
+            <button onclick="upvote('${q.id}')" class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-sky-600 text-sky-400 hover:text-white font-bold transition">
+              ▲ ${q.upvotes}
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Klima Live – Pédagogie Adaptative</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <header class="border-b border-slate-800 px-6 py-4 flex items-center justify-between bg-slate-900/60 backdrop-blur">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-bold text-slate-950 text-lg">K</div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight">Klima Live</h1>
+        <p class="text-xs text-slate-400">Pédagogie interactive & adaptative en temps réel</p>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <a href="/prof" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium transition">Ouvrir Professeur ↗</a>
+      <a href="/etudiant" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium transition">Ouvrir Étudiant ↗</a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-6 py-10 flex flex-col items-center justify-center gap-8">
+    <div class="text-center max-w-2xl">
+      <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-medium mb-4">
+        Prototype Klima School · Finance Durable – Article 29 LEC
+      </span>
+      <h2 class="text-3xl md:text-4xl font-bold mb-3">
+        Pilotez la compréhension de votre classe en direct
+      </h2>
+      <p class="text-slate-400">
+        Identifiez les zones de blocage sans interrompre le cours, synchronisez votre support PDF et lancez des micro-quiz flash en temps réel.
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6 w-full max-w-4xl">
+      <a href="/prof" class="group p-7 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/60 transition flex flex-col justify-between">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-2xl mb-4">👨‍🏫</div>
+          <h3 class="text-xl font-bold mb-2 group-hover:text-emerald-400 transition">Interface Professeur</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Affichez et pilotez le PDF, surveillez le thermomètre de classe, recevez des alertes pédagogiques, gérez les questions anonymes et simulez 25 étudiants.
+          </p>
+        </div>
+        <span class="mt-6 text-sm font-semibold text-emerald-400">Accéder au cockpit →</span>
+      </a>
+
+      <a href="/etudiant" class="group p-7 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/60 transition flex flex-col justify-between">
+        <div>
+          <div class="w-12 h-12 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center text-2xl mb-4">🎓</div>
+          <h3 class="text-xl font-bold mb-2 group-hover:text-sky-400 transition">Interface Étudiant</h3>
+          <p class="text-sm text-slate-400 leading-relaxed">
+            Suivez les slides synchronisées, signalez discrètement si c'est trop rapide ou bloqué, posez des questions anonymes et répondez aux quiz flash.
+          </p>
+        </div>
+        <span class="mt-6 text-sm font-semibold text-sky-400">Rejoindre le cours →</span>
+      </a>
+    </div>
+
+    <div class="text-xs text-slate-500 text-center">
+      Astuce démo : ouvrez les deux interfaces dans deux fenêtres côte à côte pour voir la synchronisation WebSocket en direct.
+    </div>
+  </main>
+</body>
+</html>
