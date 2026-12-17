@@ -1,6 +1,7 @@
 import random
 import time
 import uuid
+import ai_service
 import json
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -8,6 +9,8 @@ from typing import Dict, List, Optional
 from fastapi import FastAPI, File, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+import database as db
 
 app = FastAPI(title="Klima Live - Pédagogie Adaptative")
 
@@ -18,6 +21,9 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+# Initialise la base SQLite au démarrage
+db.init_db()
 
 # Thèmes du PDF fourni (Finance Durable – Article 29 LEC)
 SLIDE_TOPICS = {
@@ -76,11 +82,11 @@ state = {
     "current_page": 1,
     "total_pages": 25,
     "sync_enabled": True,
-    "students": {},     # student_id -> {"status": "ok"|"flou"|"bloque", "updated_at": float}
-    "questions": [],    # list of {"id", "text", "page", "upvotes", "answered", "time"}
-    "page_stats": {},   # page (int) -> {"ok": n, "flou": n, "bloque": n}
+    "students": {},
+    "questions": db.load_questions(),       # Chargé depuis SQLite
+    "page_stats": db.load_page_stats(),     # Chargé depuis SQLite
     "active_quiz": None,
-    "quiz_answers": {}, # student_id -> option_index
+    "quiz_answers": {},
 }
 
 existing_pdfs = list(UPLOAD_DIR.glob("*.pdf"))
@@ -141,14 +147,13 @@ def compute_counts():
 
 
 def record_page_stats():
-    """Sauvegarde le niveau de compréhension de la page actuelle pour la heatmap."""
     counts, total, _ = compute_counts()
     if total > 0:
         state["page_stats"][state["current_page"]] = dict(counts)
+        db.save_page_stat(state["current_page"], counts)
 
 
 def get_heatmap():
-    """Retourne les slides où il y a eu de la confusion, triées par difficulté."""
     items = []
     for page, c in state["page_stats"].items():
         total = c["ok"] + c["flou"] + c["bloque"]
@@ -246,7 +251,6 @@ async def upload_pdf(file: UploadFile = File(...)):
 
 @app.get("/api/summary")
 async def get_summary():
-    """Génère une synthèse de fin de cours en Markdown prêt à copier ou envoyer."""
     heatmap = get_heatmap()
     top_issues = heatmap[:3]
     top_questions = sorted(state["questions"], key=lambda q: -q["upvotes"])[:5]
@@ -272,6 +276,24 @@ async def get_summary():
 
     return {"markdown": "\n".join(lines)}
 
+@app.post("/api/generate-quiz")
+async def api_generate_quiz():
+    if not state["pdf_url"]:
+        return JSONResponse({"error": "Aucun PDF chargé."}, status_code=400)
+
+    pdf_filename = Path(state["pdf_url"]).name
+    pdf_path = UPLOAD_DIR / pdf_filename
+    if not pdf_path.exists():
+        return JSONResponse({"error": "Fichier PDF introuvable sur le serveur."}, status_code=404)
+
+    try:
+        new_questions = ai_service.generate_quiz_from_pdf(pdf_path, num_questions=4)
+        global QUIZ_BANK
+        QUIZ_BANK = new_questions
+        await manager.broadcast_state()
+        return {"ok": True, "count": len(new_questions)}
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
 
 @app.websocket("/ws/prof")
 async def ws_prof(websocket: WebSocket):
@@ -301,6 +323,7 @@ async def ws_prof(websocket: WebSocket):
                 for q in state["questions"]:
                     if q["id"] == msg.get("question_id"):
                         q["answered"] = not q["answered"]
+                        db.save_question(q)
                         break
                 await manager.broadcast_state()
             elif action == "reset_feedback":
@@ -314,6 +337,7 @@ async def ws_prof(websocket: WebSocket):
                 state["questions"] = []
                 state["page_stats"] = {}
                 state["quiz_answers"] = {}
+                db.clear_all()
                 await manager.broadcast_state()
     except WebSocketDisconnect:
         manager.disconnect_prof(websocket)
@@ -336,19 +360,22 @@ async def ws_student(websocket: WebSocket, student_id: str):
             elif action == "ask":
                 text = (msg.get("text") or "").strip()
                 if text:
-                    state["questions"].append({
+                    q = {
                         "id": uuid.uuid4().hex[:8],
                         "text": text[:240],
                         "page": state["current_page"],
                         "upvotes": 1,
                         "answered": False,
                         "time": time.strftime("%H:%M"),
-                    })
+                    }
+                    state["questions"].append(q)
+                    db.save_question(q)
                     await manager.broadcast_state()
             elif action == "upvote":
                 for q in state["questions"]:
                     if q["id"] == msg.get("question_id"):
                         q["upvotes"] += 1
+                        db.save_question(q)
                         break
                 await manager.broadcast_state()
             elif action == "answer_quiz" and state["active_quiz"]:
@@ -361,7 +388,6 @@ async def ws_student(websocket: WebSocket, student_id: str):
 
 
 async def run_simulation():
-    """Simule 25 étudiants + un historique réaliste sur 3 slides clés."""
     for i in range(1, 26):
         sid = f"sim_{i}"
         state["students"][sid] = {
@@ -372,9 +398,10 @@ async def run_simulation():
             state["quiz_answers"][sid] = random.choices([0, 1, 2], weights=[60, 25, 15])[0]
 
     record_page_stats()
-    # Ajoute 2 slides simulées dans la heatmap pour la démo immédiate
-    state["page_stats"].setdefault(4, {"ok": 12, "flou": 8, "bloque": 5})
-    state["page_stats"].setdefault(18, {"ok": 9, "flou": 9, "bloque": 7})
+    for pg, stats in [(4, {"ok": 12, "flou": 8, "bloque": 5}), (18, {"ok": 9, "flou": 9, "bloque": 7})]:
+        if pg not in state["page_stats"]:
+            state["page_stats"][pg] = stats
+            db.save_page_stat(pg, stats)
 
     if len(state["questions"]) < 3:
         for txt, pg, up in [
@@ -382,12 +409,14 @@ async def run_simulation():
             ("Le reporting biodiversité est-il déjà obligatoire ?", 18, 8),
             ("Pouvez-vous redonner un exemple concret de risque de transition ?", 15, 6),
         ]:
-            state["questions"].append({
+            q = {
                 "id": uuid.uuid4().hex[:8],
                 "text": txt,
                 "page": pg,
                 "upvotes": up,
                 "answered": False,
                 "time": time.strftime("%H:%M"),
-            })
+            }
+            state["questions"].append(q)
+            db.save_question(q)
     await manager.broadcast_state()

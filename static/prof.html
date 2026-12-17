@@ -11,7 +11,7 @@
   <header class="h-14 border-b border-emerald-400/15 px-4 flex items-center justify-between bg-[#020624] shrink-0">
     <div class="flex items-center gap-3">
       <a href="/" class="flex items-center gap-2">
-        <img src="/static/logo.jpg" alt="Klima School" class="h-8 object-contain mix-blend-lighten" />
+        <img src="/static/logo.png" alt="Klima School" class="h-8 object-contain" />
       </a>
       <div class="border-l border-slate-800 pl-3 hidden sm:block">
         <div class="text-xs font-bold text-emerald-300 leading-none">Cockpit Professeur</div>
@@ -132,7 +132,12 @@
       <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-bold">Micro-Quiz Flash</h2>
-          <button id="closeQuizBtn" onclick="closeQuiz()" class="hidden text-xs text-rose-400 hover:underline">Fermer le quiz</button>
+          <div class="flex items-center gap-2">
+            <button id="genQuizBtn" onclick="generateAiQuiz()" class="text-[11px] px-2 py-1 rounded bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-300 border border-emerald-400/30 font-semibold transition">
+              ✨ Générer IA
+            </button>
+            <button id="closeQuizBtn" onclick="closeQuiz()" class="hidden text-xs text-rose-400 hover:underline">Fermer</button>
+          </div>
         </div>
 
         <div id="quizBank" class="flex flex-col gap-2"></div>
@@ -155,7 +160,7 @@
     </aside>
   </div>
 
-  <!-- Modale QR Code (Idée de génie pour la classe) -->
+  <!-- Modale QR Code -->
   <div id="qrModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="bg-[#050b30] border border-emerald-400/30 rounded-2xl max-w-xs w-full p-6 text-center flex flex-col items-center gap-3">
       <h3 class="font-bold text-base text-emerald-300">Rejoindre la séance</h3>
@@ -247,9 +252,7 @@
     function markAnswered(id) { send({ action: 'mark_answered', question_id: id }); }
 
     function openQrModal() {
-      const url = `${location.origin}/etudiant`;
-      document.getElementById('qrUrl').textContent = url;
-      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+      const url = `${location.origin}/etudiant`; document.getElementById('qrUrl').textContent = url; document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
       document.getElementById('qrModal').classList.remove('hidden');
     }
     function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
@@ -264,7 +267,9 @@
       document.getElementById('summaryModal').classList.remove('hidden');
     }
 
-    function closeSummary() { document.getElementById('summaryModal').classList.add('hidden'); }
+    function closeSummary() {
+      document.getElementById('summaryModal').classList.add('hidden');
+    }
 
     function copySummary() {
       const ta = document.getElementById('summaryText');
@@ -281,6 +286,25 @@
       a.download = 'synthese-klima-live.md';
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    async function generateAiQuiz() {
+      const btn = document.getElementById('genQuizBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Génération...';
+      try {
+        const res = await fetch('/api/generate-quiz', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          alert('Erreur IA : ' + (data.error || 'Vérifiez vos clés dans .env'));
+        }
+      } catch (err) {
+        alert('Impossible de contacter le serveur.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
     }
 
     document.getElementById('pdfUpload').addEventListener('change', async (e) => {
@@ -308,30 +332,13 @@
         viewer.classList.remove('hidden');
         empty.classList.add('hidden');
         if (loadedPdfUrl !== s.pdf_url || loadedPdfPage !== s.current_page) {
-          viewer.src = `${s.pdf_url}#page=${s.current_page}`;
-          loadedPdfUrl = s.pdf_url;
-          loadedPdfPage = s.current_page;
-        }
-      }
-
-      const total = s.total_students || 0;
-      document.getElementById('totalStudents').textContent = `${total} étudiant(s)`;
+          viewer.src = `${s.pdf_url}?p=${s.current_page}#page=${s.current_page}`; loadedPdfUrl = s.pdf_url; loadedPdfPage = s.current_page; } }  const total = s.total_students \vert{}\vert{} 0; document.getElementById('totalStudents').textContent = `${total} étudiant(s)`;
       document.getElementById('cntOk').textContent = s.counts.ok;
       document.getElementById('cntFlou').textContent = s.counts.flou;
       document.getElementById('cntBloque').textContent = s.counts.bloque;
 
-      document.getElementById('barOk').style.width = `${total ? (s.counts.ok / total) * 100 : 100}%`;
-      document.getElementById('barFlou').style.width = `${total ? (s.counts.flou / total) * 100 : 0}%`;
-      document.getElementById('barBloque').style.width = `${total ? (s.counts.bloque / total) * 100 : 0}%`;
-
-      const banner = document.getElementById('alertBanner');
-      if (s.recommendation) {
-        banner.classList.remove('hidden');
-        const isCrit = s.recommendation.level === 'critical';
-        banner.className = isCrit
-          ? 'px-4 py-2.5 border-b border-rose-500/40 bg-rose-500/15 text-rose-200 text-sm flex items-center justify-between'
-          : 'px-4 py-2.5 border-b border-amber-500/40 bg-amber-500/15 text-amber-200 text-sm flex items-center justify-between';
-        document.getElementById('alertTitle').textContent = `⚠️ ${s.recommendation.title} :`;
+      document.getElementById('barOk').style.width = `${total ? (s.counts.ok / total) * 100 : 100}\%`; document.getElementById('barFlou').style.width = `${total ? (s.counts.flou / total) * 100 : 0}%`;
+      document.getElementById('barBloque').style.width = `${total ? (s.counts.bloque / total) * 100 : 0}\%`;  const banner = document.getElementById('alertBanner'); if (s.recommendation) { banner.classList.remove('hidden'); const isCrit = s.recommendation.level === 'critical'; banner.className = isCrit ? 'px-4 py-2.5 border-b border-rose-500/40 bg-rose-500/15 text-rose-200 text-sm flex items-center justify-between' : 'px-4 py-2.5 border-b border-amber-500/40 bg-amber-500/15 text-amber-200 text-sm flex items-center justify-between'; document.getElementById('alertTitle').textContent = `⚠️ ${s.recommendation.title} :`;
         document.getElementById('alertMsg').textContent = s.recommendation.message;
       } else {
         banner.classList.add('hidden');
@@ -346,7 +353,7 @@
           return `
             <button onclick="goToPage(${h.page})" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 transition">
               <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-200 truncate pr-2">Slide ${h.page} · ${h.topic}</span>
+                <span class="text-slate-200 truncate pr-2">Slide ${h.page} ·${h.topic}</span>
                 <span class="font-bold shrink-0">${h.confusion_rate}%</span>
               </div>
               <div class="w-full h-1.5 rounded bg-slate-800 overflow-hidden">
@@ -358,62 +365,4 @@
       }
 
       document.getElementById('quizBank').innerHTML = s.quiz_bank.map((q, idx) => `
-        <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
-          <span class="truncate">Q${idx + 1}. ${q.question}</span>
-          <span class="shrink-0 text-emerald-300 font-semibold">Lancer</span>
-        </button>
-      `).join('');
-
-      const liveEl = document.getElementById('quizLive');
-      const closeBtn = document.getElementById('closeQuizBtn');
-      if (s.active_quiz) {
-        liveEl.classList.remove('hidden');
-        closeBtn.classList.remove('hidden');
-        document.getElementById('quizQuestion').textContent = s.active_quiz.question;
-        const qt = s.quiz_total_answers || 0;
-        document.getElementById('quizTotal').textContent = `${qt} réponse(s)`;
-        document.getElementById('quizBars').innerHTML = s.active_quiz.options.map((opt, i) => {
-          const count = s.quiz_results[i] || 0;
-          const pct = qt ? Math.round((count / qt) * 100) : 0;
-          const isCorrect = i === s.active_quiz.correct;
-          return `
-            <div class="text-xs">
-              <div class="flex justify-between mb-1">
-                <span class="${isCorrect ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${opt}</span>
-                <span class="font-bold ml-2">${pct}% (${count})</span>
-              </div>
-              <div class="w-full h-2 rounded bg-slate-800 overflow-hidden">
-                <div class="${isCorrect ? 'bg-emerald-400' : 'bg-sky-500'} h-full transition-all duration-300" style="width:${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      } else {
-        liveEl.classList.add('hidden');
-        closeBtn.classList.add('hidden');
-      }
-
-      document.getElementById('qCount').textContent = s.questions.length;
-      const qList = document.getElementById('questionsList');
-      if (!s.questions.length) {
-        qList.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Aucune question pour le moment.</div>`;
-      } else {
-        qList.innerHTML = s.questions.map(q => `
-          <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-[#020624]/40 border-slate-800/60 opacity-60' : 'bg-[#020624] border-slate-800'} text-xs">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-slate-200 leading-snug">${q.text}</p>
-              <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold">▲ ${q.upvotes}</span>
-            </div>
-            <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
-              <span>Slide ${q.page} · ${q.time}</span>
-              <button onclick="markAnswered('${q.id}')" class="text-slate-300 hover:text-emerald-300">
-                ${q.answered ? 'Réouvrir' : '✓ Marquer traitée'}
-              </button>
-            </div>
-          </div>
-        `).join('');
-      }
-    }
-  </script>
-</body>
-</html>
+        <button onclick
