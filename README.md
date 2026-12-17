@@ -30,8 +30,8 @@ La fonctionnalité phare du projet : en un clic sur **« ✨ Générer IA »** d
 * Le professeur peut suivre les questions en direct et les marquer comme traitées.
 
 ### 5. Persistance des données (SQLite)
-* L'état de la séance (PDF actif, slide courante, mode synchro, retours étudiants, heatmap, questions anonymes, réponses au quiz) est persisté localement dans **SQLite**.
-* Un rafraîchissement de page ou un redémarrage du serveur ne fait **pas** perdre les données de la séance.
+* Les **questions anonymes** et les **statistiques par page (heatmap)** sont persistées localement dans **SQLite** et conservées après un redémarrage du serveur.
+* L'état temps réel des sessions WebSocket (étudiants connectés, slide courante, quiz actif) est géré en mémoire pour une latence minimale.
 
 ### 6. Outils prêts pour la démo
 * **QR Code intégré** : permet à une classe entière de rejoindre `/etudiant` depuis son téléphone.
@@ -116,3 +116,4 @@ Klima_Live/
 
 * **Intégration Google Drive OAuth2** : le bouton `☁️ Drive` est déjà présent dans l'interface professeur (actuellement en modale de démonstration), prêt à être branché sur l'API Google Drive de Klima School.
 * **Historique multi-séances** : gestion de plusieurs cours/classes distincts avec tableau de bord d'analytique sur l'ensemble du semestre.
+* **Authentification professeur** : ajout d'un token / JWT pour sécuriser les actions du WebSocket `/ws/prof` avant une mise en production.

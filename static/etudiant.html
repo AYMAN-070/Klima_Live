@@ -113,11 +113,20 @@
   </div>
 
   <script>
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     let studentId = localStorage.getItem('klima_student_id');
     if (!studentId) {
-        studentId = 'etu-' + Math.random().toString(36).slice(2, 10);
-        localStorage.setItem('klima_student_id', studentId);
+      studentId = 'etu-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('klima_student_id', studentId);
     }
     const ws = new WebSocket(`${proto}://${location.host}/ws/student/${studentId}`);
 
@@ -252,7 +261,7 @@
               ? 'border-emerald-400 bg-emerald-400/20 text-white font-semibold'
               : 'border-slate-700 bg-[#020624]/80 hover:border-emerald-400/50 text-slate-200'
           } ${disabled && !selected ? 'opacity-50' : ''}">
-            ${opt}
+            ${escapeHtml(opt)}
           </button>
         `;
       }).join('');
@@ -283,13 +292,13 @@
         qList.innerHTML = s.questions.map(q => `
           <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-[#020624]/40 border-slate-800/60 opacity-60' : 'bg-[#020624] border-slate-800'} text-xs">
             <div class="flex items-start justify-between gap-2">
-              <p class="text-slate-200 leading-snug">${q.text}</p>
-              <button onclick="upvote('${q.id}')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-400/20 text-emerald-300 font-bold transition">
+              <p class="text-slate-200 leading-snug">${escapeHtml(q.text)}</p>
+              <button onclick="upvote('${escapeHtml(q.id)}')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-emerald-400/20 text-emerald-300 font-bold transition">
                 ▲ ${q.upvotes}
               </button>
             </div>
             <div class="flex items-center justify-between mt-1.5 text-[11px] text-slate-500">
-              <span>Slide ${q.page} · ${q.time}</span>
+              <span>Slide ${q.page} · ${escapeHtml(q.time)}</span>
               ${q.answered ? '<span class="text-emerald-300">✓ Traitée</span>' : ''}
             </div>
           </div>

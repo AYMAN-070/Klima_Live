@@ -210,6 +210,15 @@
   </div>
 
   <script>
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws/prof`);
     let currentState = null;
@@ -372,7 +381,7 @@
           return `
             <button onclick="goToPage(${h.page})" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 transition">
               <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-200 truncate pr-2">Slide ${h.page} · ${h.topic}</span>
+                <span class="text-slate-200 truncate pr-2">Slide ${h.page} · ${escapeHtml(h.topic)}</span>
                 <span class="font-bold shrink-0">${h.confusion_rate}%</span>
               </div>
               <div class="w-full h-1.5 rounded bg-slate-800 overflow-hidden">
@@ -384,8 +393,8 @@
       }
 
       document.getElementById('quizBank').innerHTML = s.quiz_bank.map((q, idx) => `
-        <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
-          <span class="truncate">Q${idx + 1}. ${q.question}</span>
+        <button onclick="launchQuiz('${escapeHtml(q.id)}')" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
+          <span class="truncate">Q${idx + 1}. ${escapeHtml(q.question)}</span>
           <span class="shrink-0 text-emerald-300 font-semibold">Lancer</span>
         </button>
       `).join('');
@@ -405,7 +414,7 @@
           return `
             <div class="text-xs">
               <div class="flex justify-between mb-1">
-                <span class="${isCorrect ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${opt}</span>
+                <span class="${isCorrect ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${escapeHtml(opt)}</span>
                 <span class="font-bold ml-2">${pct}% (${count})</span>
               </div>
               <div class="w-full h-2 rounded bg-slate-800 overflow-hidden">
@@ -427,12 +436,12 @@
         qList.innerHTML = s.questions.map(q => `
           <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-[#020624]/40 border-slate-800/60 opacity-60' : 'bg-[#020624] border-slate-800'} text-xs">
             <div class="flex items-start justify-between gap-2">
-              <p class="text-slate-200 leading-snug">${q.text}</p>
+              <p class="text-slate-200 leading-snug">${escapeHtml(q.text)}</p>
               <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold">▲ ${q.upvotes}</span>
             </div>
             <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
-              <span>Slide ${q.page} · ${q.time}</span>
-              <button onclick="markAnswered('${q.id}')" class="text-slate-300 hover:text-emerald-300">
+              <span>Slide ${q.page} · ${escapeHtml(q.time)}</span>
+              <button onclick="markAnswered('${escapeHtml(q.id)}')" class="text-slate-300 hover:text-emerald-300">
                 ${q.answered ? 'Réouvrir' : '✓ Marquer traitée'}
               </button>
             </div>

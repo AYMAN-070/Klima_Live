@@ -1,8 +1,7 @@
+import json
 import random
 import time
 import uuid
-import ai_service
-import json
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -10,6 +9,7 @@ from fastapi import FastAPI, File, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+import ai_service
 import database as db
 
 app = FastAPI(title="Klima Live - Pédagogie Adaptative")
@@ -103,14 +103,14 @@ class ConnectionManager:
     async def connect_prof(self, ws: WebSocket) -> None:
         await ws.accept()
         self.prof_sockets.append(ws)
-        await ws.send_json({"type": "state", "data": get_public_state()})
+        await ws.send_json({"type": "state", "data": get_public_state(include_answers=True)})
 
     async def connect_student(self, ws: WebSocket, student_id: str) -> None:
         await ws.accept()
         self.student_sockets[student_id] = ws
         if student_id not in state["students"]:
             state["students"][student_id] = {"status": "ok", "updated_at": time.time()}
-        await ws.send_json({"type": "state", "data": get_public_state()})
+        await ws.send_json({"type": "state", "data": get_public_state(include_answers=False)})
         await self.broadcast_state()
 
     def disconnect_prof(self, ws: WebSocket) -> None:
@@ -121,15 +121,17 @@ class ConnectionManager:
         self.student_sockets.pop(student_id, None)
 
     async def broadcast_state(self) -> None:
-        payload = {"type": "state", "data": get_public_state()}
+        prof_payload = {"type": "state", "data": get_public_state(include_answers=True)}
+        student_payload = {"type": "state", "data": get_public_state(include_answers=False)}
+
         for ws in list(self.prof_sockets):
             try:
-                await ws.send_json(payload)
+                await ws.send_json(prof_payload)
             except Exception:
                 self.disconnect_prof(ws)
         for sid, ws in list(self.student_sockets.items()):
             try:
-                await ws.send_json(payload)
+                await ws.send_json(student_payload)
             except Exception:
                 self.disconnect_student(sid)
 
@@ -188,7 +190,7 @@ def get_ai_recommendation(confusion_rate: int, page: int) -> Optional[dict]:
     return None
 
 
-def get_public_state():
+def get_public_state(include_answers: bool = False):
     counts, total, confusion_rate = compute_counts()
     quiz_results = []
     if state["active_quiz"]:
@@ -199,6 +201,15 @@ def get_public_state():
                 quiz_results[ans] += 1
 
     sorted_questions = sorted(state["questions"], key=lambda q: (q["answered"], -q["upvotes"]))
+
+    # Retire la clé "correct" pour les étudiants
+    active_quiz = state["active_quiz"]
+    if active_quiz and not include_answers:
+        active_quiz = {k: v for k, v in active_quiz.items() if k != "correct"}
+
+    quiz_bank = QUIZ_BANK if include_answers else [
+        {k: v for k, v in q.items() if k != "correct"} for q in QUIZ_BANK
+    ]
 
     return {
         "pdf_url": state["pdf_url"],
@@ -213,10 +224,10 @@ def get_public_state():
         "recommendation": get_ai_recommendation(confusion_rate, state["current_page"]),
         "heatmap": get_heatmap(),
         "questions": sorted_questions,
-        "active_quiz": state["active_quiz"],
+        "active_quiz": active_quiz,
         "quiz_results": quiz_results,
         "quiz_total_answers": len(state["quiz_answers"]),
-        "quiz_bank": QUIZ_BANK,
+        "quiz_bank": quiz_bank,
     }
 
 
@@ -262,7 +273,10 @@ async def get_summary():
     ]
     if top_issues:
         for h in top_issues:
-            lines.append(f"- **Page {h['page']} ({h['topic']})** : {h['confusion_rate']}% de confusion ({h['bloque']} bloqué(s), {h['flou']} flou(s))")
+            lines.append(
+                f"- **Page {h['page']} ({h['topic']})** : {h['confusion_rate']}% de confusion "
+                f"({h['bloque']} bloqué(s), {h['flou']} flou(s))"
+            )
     else:
         lines.append("- Aucune zone de blocage majeure enregistrée.")
 
@@ -275,6 +289,7 @@ async def get_summary():
         lines.append("- Aucune question posée.")
 
     return {"markdown": "\n".join(lines)}
+
 
 @app.post("/api/generate-quiz")
 async def api_generate_quiz():
@@ -294,6 +309,7 @@ async def api_generate_quiz():
         return {"ok": True, "count": len(new_questions)}
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
+
 
 @app.websocket("/ws/prof")
 async def ws_prof(websocket: WebSocket):
@@ -333,7 +349,11 @@ async def ws_prof(websocket: WebSocket):
             elif action == "simulate_class":
                 await run_simulation()
             elif action == "clear_simulation":
-                state["students"] = {sid: state["students"][sid] for sid in manager.student_sockets if sid in state["students"]}
+                state["students"] = {
+                    sid: state["students"][sid]
+                    for sid in manager.student_sockets
+                    if sid in state["students"]
+                }
                 state["questions"] = []
                 state["page_stats"] = {}
                 state["quiz_answers"] = {}
