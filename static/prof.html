@@ -6,33 +6,38 @@
   <title>Klima Live – Professeur</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
+<body class="bg-[#020624] text-slate-100 h-screen flex flex-col overflow-hidden">
   <!-- Barre supérieure -->
-  <header class="h-14 border-b border-slate-800 px-4 flex items-center justify-between bg-slate-900 shrink-0">
+  <header class="h-14 border-b border-emerald-400/15 px-4 flex items-center justify-between bg-[#020624] shrink-0">
     <div class="flex items-center gap-3">
-      <a href="/" class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950">K</a>
-      <div>
-        <div class="text-sm font-bold leading-none">Klima Live · Professeur</div>
-        <div id="pdfName" class="text-xs text-slate-400 mt-0.5 truncate max-w-xs">Chargement...</div>
+      <a href="/" class="flex items-center gap-2">
+        <img src="/static/logo.jpg" alt="Klima School" class="h-8 object-contain mix-blend-lighten" />
+      </a>
+      <div class="border-l border-slate-800 pl-3 hidden sm:block">
+        <div class="text-xs font-bold text-emerald-300 leading-none">Cockpit Professeur</div>
+        <div id="pdfName" class="text-[11px] text-slate-400 mt-0.5 truncate max-w-[180px]">Chargement...</div>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
+      <button onclick="openQrModal()" class="px-3 py-1.5 rounded-lg bg-emerald-400/15 hover:bg-emerald-400/25 text-emerald-300 border border-emerald-400/30 text-xs font-semibold transition">
+        📱 QR Code
+      </button>
       <button onclick="openDriveModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
-        ☁️ Google Drive
+        ☁️ Drive
       </button>
       <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
-        📄 Importer PDF
+        📄 PDF
         <input type="file" id="pdfUpload" accept="application/pdf" class="hidden" />
       </label>
       <button onclick="simulateClass()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium transition">
-        🤖 Simuler 25 étudiants
+        🤖 Simuler 25
       </button>
       <button onclick="clearSim()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium transition">
-        Réinitialiser
+        Reset
       </button>
-      <span id="connStatus" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-        ● En direct
+      <span id="connStatus" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        ● Live
       </span>
     </div>
   </header>
@@ -50,19 +55,19 @@
 
   <!-- Contenu principal -->
   <div class="flex-1 flex overflow-hidden">
-    <!-- Colonne gauche : PDF + Contrôles -->
-    <section class="flex-1 flex flex-col border-r border-slate-800 bg-slate-900/40 min-w-0">
-      <div class="h-12 px-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/70">
+    <!-- Colonne gauche : PDF -->
+    <section class="flex-1 flex flex-col border-r border-slate-800 bg-slate-950/40 min-w-0">
+      <div class="h-12 px-4 border-b border-slate-800 flex items-center justify-between bg-[#050b30]">
         <div class="flex items-center gap-2">
           <button onclick="changePage(-1)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-medium">← Préc.</button>
           <span class="text-xs text-slate-300 font-medium px-2">
-            Page <input id="pageInput" type="number" min="1" value="1" onchange="goToPage(this.value)" class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-center text-white" />
+            Page <input id="pageInput" type="number" min="1" value="1" onchange="goToPage(this.value)" class="w-12 bg-[#020624] border border-slate-700 rounded px-1.5 py-0.5 text-center text-white" />
             / <span id="totalPagesLabel">25</span>
           </span>
           <button onclick="changePage(1)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-medium">Suiv. →</button>
         </div>
 
-        <button id="syncBtn" onclick="toggleSync()" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+        <button id="syncBtn" onclick="toggleSync()" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
           🔄 Synchro étudiants : ON
         </button>
       </div>
@@ -72,29 +77,29 @@
         <div id="pdfEmpty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 text-slate-400">
           <div class="text-4xl mb-3">📄</div>
           <p class="font-medium text-slate-200 mb-1">Aucun PDF chargé pour le moment</p>
-          <p class="text-xs max-w-sm">Placez votre PDF dans <code class="bg-slate-800 px-1.5 py-0.5 rounded">uploads/</code> ou cliquez sur « Importer PDF ».</p>
+          <p class="text-xs max-w-sm">Placez votre PDF dans <code class="bg-slate-800 px-1.5 py-0.5 rounded">uploads/</code> ou cliquez sur « PDF ».</p>
         </div>
       </div>
     </section>
 
     <!-- Colonne droite : Dashboard -->
-    <aside class="w-96 shrink-0 flex flex-col overflow-y-auto p-4 gap-4 bg-slate-950">
+    <aside class="w-96 shrink-0 flex flex-col overflow-y-auto p-4 gap-4 bg-[#020624]">
       <!-- Thermomètre -->
-      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-bold">Compréhension en direct</h2>
           <span id="totalStudents" class="text-xs text-slate-400">0 étudiant(s)</span>
         </div>
 
         <div class="w-full h-4 rounded-full overflow-hidden flex bg-slate-800 mb-3">
-          <div id="barOk" class="bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+          <div id="barOk" class="bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
           <div id="barFlou" class="bg-amber-400 transition-all duration-300" style="width: 0%"></div>
           <div id="barBloque" class="bg-rose-500 transition-all duration-300" style="width: 0%"></div>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-            <div id="cntOk" class="text-lg font-bold text-emerald-400">0</div>
+          <div class="p-2 rounded-lg bg-emerald-400/10 border border-emerald-400/20">
+            <div id="cntOk" class="text-lg font-bold text-emerald-300">0</div>
             <div class="text-[11px] text-slate-400">Compris</div>
           </div>
           <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
@@ -113,10 +118,10 @@
       </div>
 
       <!-- Heatmap par slide -->
-      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-sm font-bold">Points chauds par slide</h2>
-          <button onclick="openSummary()" class="text-xs text-emerald-400 hover:underline font-medium">
+          <button onclick="openSummary()" class="text-xs text-emerald-300 hover:underline font-medium">
             📋 Synthèse
           </button>
         </div>
@@ -124,7 +129,7 @@
       </div>
 
       <!-- Micro-Quiz Flash -->
-      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-bold">Micro-Quiz Flash</h2>
           <button id="closeQuizBtn" onclick="closeQuiz()" class="hidden text-xs text-rose-400 hover:underline">Fermer le quiz</button>
@@ -133,14 +138,14 @@
         <div id="quizBank" class="flex flex-col gap-2"></div>
 
         <div id="quizLive" class="hidden mt-3 pt-3 border-t border-slate-800">
-          <div id="quizQuestion" class="text-xs font-semibold text-emerald-400 mb-2"></div>
+          <div id="quizQuestion" class="text-xs font-semibold text-emerald-300 mb-2"></div>
           <div id="quizBars" class="flex flex-col gap-2"></div>
           <div id="quizTotal" class="text-[11px] text-slate-400 mt-2 text-right"></div>
         </div>
       </div>
 
       <!-- Questions anonymes -->
-      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex-1 flex flex-col min-h-[220px]">
+      <div class="p-4 rounded-xl bg-slate-900/70 border border-slate-800 flex-1 flex flex-col min-h-[220px]">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-bold">Questions anonymes</h2>
           <span id="qCount" class="text-xs text-slate-400">0</span>
@@ -150,25 +155,38 @@
     </aside>
   </div>
 
-  <!-- Modale Synthèse de fin de cours (+ Télécharger .md) -->
+  <!-- Modale QR Code (Idée de génie pour la classe) -->
+  <div id="qrModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-[#050b30] border border-emerald-400/30 rounded-2xl max-w-xs w-full p-6 text-center flex flex-col items-center gap-3">
+      <h3 class="font-bold text-base text-emerald-300">Rejoindre la séance</h3>
+      <p class="text-xs text-slate-400">Scannez ce QR Code avec votre téléphone pour accéder à l'interface étudiant.</p>
+      <div class="bg-white p-3 rounded-xl">
+        <img id="qrImg" src="" alt="QR Code étudiant" class="w-44 h-44" />
+      </div>
+      <div id="qrUrl" class="text-[11px] text-slate-400 break-all font-mono"></div>
+      <button onclick="closeQrModal()" class="mt-2 w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Fermer</button>
+    </div>
+  </div>
+
+  <!-- Modale Synthèse -->
   <div id="summaryModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 flex flex-col gap-3">
+    <div class="bg-[#050b30] border border-slate-700 rounded-2xl max-w-lg w-full p-5 flex flex-col gap-3">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-sm">Synthèse de séance (Markdown)</h3>
         <button onclick="closeSummary()" class="text-slate-400 hover:text-white text-sm">✕</button>
       </div>
-      <textarea id="summaryText" readonly class="w-full h-56 bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 font-mono focus:outline-none"></textarea>
+      <textarea id="summaryText" readonly class="w-full h-56 bg-[#020624] border border-slate-800 rounded-lg p-3 text-xs text-slate-200 font-mono focus:outline-none"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="downloadSummary()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold">Télécharger .md</button>
-        <button onclick="copySummary()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">Copier</button>
+        <button onclick="copySummary()" class="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-[#020624] text-xs font-bold">Copier</button>
         <button onclick="closeSummary()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Fermer</button>
       </div>
     </div>
   </div>
 
-  <!-- Modale Google Drive (Intégration prévue) -->
+  <!-- Modale Google Drive -->
   <div id="driveModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 flex flex-col gap-3">
+    <div class="bg-[#050b30] border border-slate-700 rounded-2xl max-w-md w-full p-5 flex flex-col gap-3">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-sm">☁️ Importer depuis Google Drive</h3>
         <button onclick="closeDriveModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
@@ -176,9 +194,9 @@
       <p class="text-xs text-slate-400">
         Connecteur prêt à être branché sur l'API Google Drive de Klima School (OAuth2). Pour ce prototype local, utilisez l'upload PDF ou sélectionnez le support préconfiguré :
       </p>
-      <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+      <div class="p-3 rounded-lg bg-[#020624] border border-slate-800 flex items-center justify-between text-xs">
         <span class="truncate pr-2">📄 Finance Durable – Article 29 LEC.pdf</span>
-        <span class="text-emerald-400 font-semibold shrink-0">Actif</span>
+        <span class="text-emerald-300 font-semibold shrink-0">Actif</span>
       </div>
       <div class="flex justify-end">
         <button onclick="closeDriveModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Fermer</button>
@@ -203,7 +221,7 @@
 
     ws.onclose = () => {
       const el = document.getElementById('connStatus');
-      el.textContent = '● Déconnecté';
+      el.textContent = '● Offline';
       el.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30';
     };
 
@@ -228,6 +246,14 @@
     function closeQuiz() { send({ action: 'close_quiz' }); }
     function markAnswered(id) { send({ action: 'mark_answered', question_id: id }); }
 
+    function openQrModal() {
+      const url = `${location.origin}/etudiant`;
+      document.getElementById('qrUrl').textContent = url;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+      document.getElementById('qrModal').classList.remove('hidden');
+    }
+    function closeQrModal() { document.getElementById('qrModal').classList.add('hidden'); }
+
     function openDriveModal() { document.getElementById('driveModal').classList.remove('hidden'); }
     function closeDriveModal() { document.getElementById('driveModal').classList.add('hidden'); }
 
@@ -238,9 +264,7 @@
       document.getElementById('summaryModal').classList.remove('hidden');
     }
 
-    function closeSummary() {
-      document.getElementById('summaryModal').classList.add('hidden');
-    }
+    function closeSummary() { document.getElementById('summaryModal').classList.add('hidden'); }
 
     function copySummary() {
       const ta = document.getElementById('summaryText');
@@ -275,7 +299,7 @@
       const syncBtn = document.getElementById('syncBtn');
       syncBtn.textContent = s.sync_enabled ? '🔄 Synchro étudiants : ON' : '⏸ Synchro étudiants : OFF';
       syncBtn.className = s.sync_enabled
-        ? 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+        ? 'px-3 py-1 rounded-full text-xs font-medium bg-emerald-400/15 text-emerald-300 border border-emerald-400/30'
         : 'px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700';
 
       const viewer = document.getElementById('pdfViewer');
@@ -318,9 +342,9 @@
         heatEl.innerHTML = `<div class="text-xs text-slate-500">Aucune donnée par slide pour le moment.</div>`;
       } else {
         heatEl.innerHTML = s.heatmap.slice(0, 4).map(h => {
-          const color = h.confusion_rate >= 40 ? 'bg-rose-500' : (h.confusion_rate >= 25 ? 'bg-amber-400' : 'bg-emerald-500');
+          const color = h.confusion_rate >= 40 ? 'bg-rose-500' : (h.confusion_rate >= 25 ? 'bg-amber-400' : 'bg-emerald-400');
           return `
-            <button onclick="goToPage(${h.page})" class="text-left p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 transition">
+            <button onclick="goToPage(${h.page})" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 transition">
               <div class="flex justify-between text-[11px] mb-1">
                 <span class="text-slate-200 truncate pr-2">Slide ${h.page} · ${h.topic}</span>
                 <span class="font-bold shrink-0">${h.confusion_rate}%</span>
@@ -334,9 +358,9 @@
       }
 
       document.getElementById('quizBank').innerHTML = s.quiz_bank.map((q, idx) => `
-        <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
+        <button onclick="launchQuiz('${q.id}')" class="text-left p-2 rounded-lg bg-[#020624] hover:bg-slate-800 border border-slate-800 text-xs transition flex items-center justify-between gap-2">
           <span class="truncate">Q${idx + 1}. ${q.question}</span>
-          <span class="shrink-0 text-emerald-400 font-semibold">Lancer</span>
+          <span class="shrink-0 text-emerald-300 font-semibold">Lancer</span>
         </button>
       `).join('');
 
@@ -355,11 +379,11 @@
           return `
             <div class="text-xs">
               <div class="flex justify-between mb-1">
-                <span class="${isCorrect ? 'text-emerald-400 font-medium' : 'text-slate-300'}">${opt}</span>
+                <span class="${isCorrect ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${opt}</span>
                 <span class="font-bold ml-2">${pct}% (${count})</span>
               </div>
               <div class="w-full h-2 rounded bg-slate-800 overflow-hidden">
-                <div class="${isCorrect ? 'bg-emerald-500' : 'bg-sky-500'} h-full transition-all duration-300" style="width:${pct}%"></div>
+                <div class="${isCorrect ? 'bg-emerald-400' : 'bg-sky-500'} h-full transition-all duration-300" style="width:${pct}%"></div>
               </div>
             </div>
           `;
@@ -375,14 +399,14 @@
         qList.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">Aucune question pour le moment.</div>`;
       } else {
         qList.innerHTML = s.questions.map(q => `
-          <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-slate-950/40 border-slate-800/60 opacity-60' : 'bg-slate-950 border-slate-800'} text-xs">
+          <div class="p-2.5 rounded-lg border ${q.answered ? 'bg-[#020624]/40 border-slate-800/60 opacity-60' : 'bg-[#020624] border-slate-800'} text-xs">
             <div class="flex items-start justify-between gap-2">
               <p class="text-slate-200 leading-snug">${q.text}</p>
-              <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 font-bold">▲ ${q.upvotes}</span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold">▲ ${q.upvotes}</span>
             </div>
             <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
               <span>Slide ${q.page} · ${q.time}</span>
-              <button onclick="markAnswered('${q.id}')" class="text-slate-300 hover:text-emerald-400">
+              <button onclick="markAnswered('${q.id}')" class="text-slate-300 hover:text-emerald-300">
                 ${q.answered ? 'Réouvrir' : '✓ Marquer traitée'}
               </button>
             </div>
